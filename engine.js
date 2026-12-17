@@ -185,15 +185,15 @@ function finalize(note,res){
 
 function blank(){return {v:2,profile:{name:''},settings:{weather:{},nick:'',share:false,remDefault:'eve'},customActs:[],
   bags:[{id:'bag1',name:'กระเป๋าประจำวัน'}],belongings:[{id:uid(),label:'โทรศัพท์',bagId:null},{id:uid(),label:'กระเป๋าสตางค์',bagId:'bag1'},{id:uid(),label:'กุญแจบ้าน',bagId:'bag1'}],
-  templates:defaultTemplates(),notes:[],sessions:[],learn:{acts:{},forgot:{},lastBag:'bag1'}};}
+  templates:defaultTemplates(),notes:[],sessions:[],learn:{acts:{},forgot:{},drops:{},lastBag:'bag1'}};}
 function defaultTemplates(){const T=(label,cat,ev)=>({id:uid(),label,cat,ev:!!ev});return [
   {id:'tpl-week',name:'วันธรรมดา',days:[1,2,3,4,5],items:[T('ปิดเตาแก๊ส','safety'),T('ปิดแอร์','safety'),T('ปิดหน้าต่าง','safety'),T('ปิดก๊อกน้ำ','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials')]},
   {id:'tpl-wknd',name:'วันหยุด',days:[0,6],items:[T('ปิดเตาแก๊ส','safety'),T('ปิดหน้าต่าง','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials')]},
   {id:'tpl-trip',name:'ไปค้างคืน',days:[],items:[T('ถอดปลั๊กเครื่องใช้ไฟฟ้าที่ไม่ใช้','safety',true),T('ปิดเตาแก๊ส','safety'),T('ปิดและล็อกหน้าต่าง','safety'),T('ปิดก๊อกน้ำ','safety'),T('ทิ้งขยะแล้ว','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials'),T('บัตรประชาชนหรือพาสปอร์ต','essentials'),T('สายชาร์จ','essentials')]}];}
 function migrate(s){const b=blank();s.settings={...b.settings,...(s.settings||{})};s.settings.weather=s.settings.weather||{};
   s.profile=s.profile||b.profile;s.bags=s.bags||[];s.belongings=s.belongings||[];s.templates=s.templates||b.templates;s.notes=s.notes||[];s.sessions=s.sessions||[];
-  s.learn=s.learn||b.learn;s.customActs=s.customActs||[];s.learn.acts=s.learn.acts||{};s.learn.forgot=s.learn.forgot||{};
-  s.notes.forEach(n=>{n.items=n.items||[];});s.sessions.forEach(x=>{x.items=x.items||[];x.forgot=x.forgot||[];x.items.forEach(i=>{i.evidence=i.evidence||[];});});return s;}
+  s.learn=s.learn||b.learn;s.customActs=s.customActs||[];s.learn.acts=s.learn.acts||{};s.learn.forgot=s.learn.forgot||{};s.learn.drops=s.learn.drops||{};
+  s.notes.forEach(n=>{n.items=n.items||[];});s.sessions.forEach(x=>{x.items=x.items||[];x.forgot=x.forgot||[];x.removed=x.removed||[];x.items.forEach(i=>{i.evidence=i.evidence||[];});});return s;}
 const sess=id=>S.sessions.find(s=>s.id===id);
 const noteById=id=>S.notes.find(n=>n.id===id);
 const activeNotes=()=>S.notes.filter(n=>!n.done);
@@ -205,7 +205,9 @@ const bagName=id=>{const b=S.bags.find(x=>x.id===id);return b?b.name:'กระ�
 const STL={none:'ยังไม่ได้เช็ก',self:'ยืนยันเอง',photo:'มีรูปยืนยัน',video:'มีวิดีโอยืนยัน',ai:'AI ตรวจรูปแล้ว',sensor:'เซนเซอร์ยืนยัน'};
 function status(it){if(!it.done)return 'none';if(it.evidence.some(e=>e.ai&&e.ai.verdict==='consistent'))return 'ai';if(it.evidence.some(e=>e.kind==='photo'))return 'photo';if(it.evidence.some(e=>e.kind==='video'))return 'video';return 'self';}
 function addExit(s,o){
-  const key=keyOf(o.label);const ex=s.items.find(i=>i.key===key);
+  const key=keyOf(o.label);
+  if(s.removed&&s.removed.includes(key)){if(!o.force)return null;s.removed=s.removed.filter(k=>k!==key);}
+  const ex=s.items.find(i=>i.key===key);
   if(ex){if(o.ev)ex.ev=true;
     if(o.src!=='template'&&ex.src==='template'){ex.src0=ex.src0||'template';ex.why0=ex.why;ex.src=o.src;ex.why=o.why;}
     if(o.done&&!ex.done){ex.done=true;ex.doneAt=o.doneAt;ex.prep=true;}return ex;}
@@ -229,6 +231,26 @@ function applyBag(s){
 }
 function undoBag(s){s.items=s.items.filter(i=>!(i.src==='bag'&&!i.src0&&!i.done&&!i.evidence.length));
   s.items.forEach(i=>{if(i.src==='bag'&&i.src0){i.src=i.src0;i.why=i.why0||'';delete i.src0;}});}
+/* removing an item from today's check: it stays out of this check, and after the same
+   item is removed in 2 different checks the app offers to drop it for good */
+function removeExit(s,it){
+  const i=s.items.indexOf(it);if(i<0)return -1;s.items.splice(i,1);
+  s.removed=s.removed||[];if(!s.removed.includes(it.key))s.removed.push(it.key);
+  const D=S.learn.drops||(S.learn.drops={}),d=D[it.key]||(D[it.key]={label:it.label,n:0,last:0,sess:[]});
+  d.sess=d.sess||[];if(!d.sess.includes(s.id)){d.sess.push(s.id);d.sess=d.sess.slice(-6);d.n++;}d.last=nowTs();d.label=it.label;
+  return i;
+}
+function restoreExit(s,it,i){
+  s.items.splice(Math.max(0,Math.min(i,s.items.length)),0,it);s.removed=(s.removed||[]).filter(k=>k!==it.key);
+  const d=(S.learn.drops||{})[it.key];if(d&&d.sess&&d.sess.includes(s.id)){d.sess=d.sess.filter(x=>x!==s.id);d.n=Math.max(0,d.n-1);}
+}
+function dropOffers(s){
+  const out=[],tpl=S.templates.find(t=>t.id===s.tplId);
+  for(const k of s.removed||[]){const d=(S.learn.drops||{})[k];if(!d||d.n<2||d.keep)continue;
+    if(tpl&&tpl.items.some(x=>keyOf(x.label)===k))out.push({key:k,label:d.label,n:d.n,kind:'tpl',tpl:tpl.name});
+    else if((S.learn.forgot||{})[k])out.push({key:k,label:d.label,n:d.n,kind:'forgot'});}
+  return out;
+}
 function newSession(day){
   const tpl=tplFor(day);
   const s={id:uid(),day,startedAt:nowTs(),leftAt:null,status:'draft',tplId:tpl?tpl.id:null,bagId:S.learn.lastBag||(S.bags[0]&&S.bags[0].id)||null,items:[],forgot:[]};

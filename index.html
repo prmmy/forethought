@@ -279,7 +279,7 @@ body.welcome nav.tabs{display:none}
 .dlg-a{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(500px,calc(100% - 28px));pointer-events:none}
 .toast{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 10px 12px 16px;box-shadow:0 16px 40px -16px rgb(0 0 0/.5);pointer-events:auto;font-size:15px;animation:up .2s}
-.toast span{flex:1}
+.toast span{flex:1}.toast .ta{display:flex;gap:8px;flex:none}.toast.two{flex-wrap:wrap;row-gap:10px}.toast.two span{flex-basis:100%}.toast.two .ta{margin-left:auto}
 .toast button{color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;min-height:36px;padding:0 12px;font-weight:600;cursor:pointer}
 .viewer{position:fixed;inset:0;background:#0b0d0d;color:#f3f5f4;z-index:85;display:flex;flex-direction:column}
 .vw-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
@@ -297,6 +297,7 @@ body.welcome nav.tabs{display:none}
 @keyframes up{from{transform:translateY(22px);opacity:.3}}
 @keyframes fade{from{opacity:0}}
 /* mascot, swipe-to-remove, first-run intro */
+.hday{display:flex;align-items:baseline;gap:8px;font-family:var(--fh);font-weight:500;font-size:17px;margin:20px 4px 8px}.hday:first-of-type{margin-top:6px}.hday .meta{font-family:inherit;font-weight:400;font-size:13.5px;color:var(--mute)}.hday .n{margin-left:auto;font-size:13px;font-weight:400;color:var(--mute);font-family:inherit}
 a.btn:not(.pri){color:var(--ink)}
 .brand svg.logo{width:30px;height:30px}.gate .brand svg.logo{width:44px;height:44px}
 .gate-cat{width:170px;margin:4px auto 10px}.gate-cat svg,.cat-s svg{width:100%;height:auto;display:block}
@@ -392,7 +393,7 @@ const LOGO='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5c4 2 6 .
 /* ----- mascot: a sitting Siamese (วิเชียรมาศ) cat — round face, big teal eyes, drawn in SVG ----- */
 let CATN=0;
 function catSVG(pose,o){
-  o=o||{};pose=pose||'sit';const n='c'+(++CATN),H=!!o.head,W=o.stroke||5.5,
+  o=o||{};pose=pose||'sit';const n='c'+(++CATN),H=!!o.head,B=!!o.bust,W=o.stroke||5.5,
     OL='#3d2f27',CR='#fbf1e4',PT='#7a5a48',MK='#8d6b56',PK='#f2a7a0',EY='#6cc0bb',EY2='#3f9c98',PU='#2b2522',BS='#f5b5a6',CO='#e27a6b',GO='#e9bd62';
   const st=`stroke="${OL}" stroke-width="${W}" stroke-linejoin="round" stroke-linecap="round"`;
   const P=(d,f,x)=>`<path d="${d}" fill="${f}" ${st} ${x||''}/>`;
@@ -401,21 +402,26 @@ function catSVG(pose,o){
   const paw=(x,y,r)=>P(`M${x-r} ${y}a${r} ${r*.8} 0 1 1 ${r*2} 0a${r} ${r*.8} 0 1 1 ${-r*2} 0z`,PT)+toes(x,y+2);
   // a raised front leg ending in a brown paw (x1,y1 shoulder → x2,y2 paw)
   const arm=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${OL}" stroke-width="${30+W*2}" stroke-linecap="round"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="${CR}" stroke-width="30" stroke-linecap="round"/>`+paw(x2,y2,17);
-  const closed=pose==='happy'||pose==='sleep';
+  const closed=pose==='happy'||pose==='sleep'||!!o.closed;
   let g=`<defs><radialGradient id="${n}m" cx="50%" cy="58%" r="58%"><stop offset="0" stop-color="${PT}"/><stop offset=".7" stop-color="${MK}"/><stop offset="1" stop-color="#a88670"/></radialGradient>
 <clipPath id="${n}h"><path d="M200 72C268 72 318 112 318 170C318 230 270 270 200 270C130 270 82 230 82 170C82 112 132 72 200 72Z"/></clipPath></defs>`;
   if(!H){
     // tail curling up on the right, behind the body
-    g+=L('M262 392C330 398 352 352 336 312C328 292 312 290 314 306',22+W*2)+L('M262 392C330 398 352 352 336 312C328 292 312 290 314 306',22,PT);
+    if(!B)g+=L('M262 392C330 398 352 352 336 312C328 292 312 290 314 306',22+W*2)+L('M262 392C330 398 352 352 336 312C328 292 312 290 314 306',22,PT);
+    const tube=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${OL}" stroke-width="${30+W*2}" stroke-linecap="round"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="${CR}" stroke-width="30" stroke-linecap="round"/>`;
+    if(B&&pose==='hello')g+=tube(150,300,88,236);
+    if(B&&pose==='cheer')g+=tube(146,296,84,236)+tube(254,296,316,236);
     // body (pear shape) + haunches
     g+=P('M140 252C112 292 104 352 118 392C126 406 274 406 282 392C296 352 288 292 260 252Z',CR);
-    g+=P('M126 396C104 390 102 352 128 346C150 342 166 366 162 398Z',CR)+P('M274 396C296 390 298 352 272 346C250 342 234 366 238 398Z',CR);
-    g+=paw(138,396,14)+paw(262,396,14);
+    if(!B)g+=P('M126 396C104 390 102 352 128 346C150 342 166 366 162 398Z',CR)+P('M274 396C296 390 298 352 272 346C250 342 234 366 238 398Z',CR)+paw(138,396,14)+paw(262,396,14);
     // front legs with brown socks (the left one is raised in the "hello" pose)
+    if(!B){
     const one=pose==='hello',lp=one?'M200 300V388A20 14 0 0 0 240 388V300Z':'M160 300V388A20 14 0 0 0 200 388A20 14 0 0 0 240 388V300Z';
     g+=`<clipPath id="${n}l"><path d="${lp}"/></clipPath><path d="${lp}" fill="${CR}"/><path d="M150 358Q180 344 200 356Q220 344 250 358V420H150Z" fill="${PT}" clip-path="url(#${n}l)"/>`;
     g+=L(one?'M200 300V388A20 14 0 0 0 240 388V300':'M160 300V388A20 14 0 0 0 200 388A20 14 0 0 0 240 388V300')+(one?'':L('M200 332V388'))+(one?'':toes(180,398))+toes(220,398);
+    }
   }
+  const h0=g.length;
   // ears
   g+=P('M96 136C84 98 88 58 104 34C132 46 156 68 170 86Z',PT)+P('M304 136C316 98 312 58 296 34C268 46 244 68 230 86Z',PT);
   g+=`<path d="M108 118C102 92 104 66 112 50C130 62 146 76 156 90Z" fill="${PK}"/><path d="M292 118C298 92 296 66 288 50C270 62 254 76 244 90Z" fill="${PK}"/>`;
@@ -428,17 +434,21 @@ function catSVG(pose,o){
   g+=`<ellipse cx="116" cy="222" rx="17" ry="9" fill="${BS}" opacity=".9"/><ellipse cx="284" cy="222" rx="17" ry="9" fill="${BS}" opacity=".9"/>`;
   // eyes
   if(closed)g+=L(pose==='sleep'?'M128 184q22 14 44 0M228 184q22 14 44 0':'M128 186q22 -22 44 0M228 186q22 -22 44 0',W*1.1);
-  else [150,250].forEach(x=>{g+=`<circle cx="${x}" cy="180" r="31" fill="${EY}" ${st}/><circle cx="${x}" cy="180" r="31" fill="none" stroke="${EY2}" stroke-width="5" opacity=".55"/><circle cx="${x}" cy="184" r="22" fill="${PU}"/><circle cx="${x-10}" cy="170" r="9" fill="#fff"/><circle cx="${x+10}" cy="194" r="4" fill="#fff"/>`;});
+  else [150,250].forEach(x=>{if((o.wink==='L'&&x===150)||(o.wink==='R'&&x===250)){g+=L(`M${x-22} 184q22 -22 44 0`,W*1.1);return;}g+=`<circle cx="${x}" cy="180" r="31" fill="${EY}" ${st}/><circle cx="${x}" cy="180" r="31" fill="none" stroke="${EY2}" stroke-width="5" opacity=".55"/><circle cx="${x}" cy="184" r="22" fill="${PU}"/><circle cx="${x-10}" cy="170" r="9" fill="#fff"/><circle cx="${x+10}" cy="194" r="4" fill="#fff"/>`;});
   // nose + mouth
-  g+=`<path d="M190 205q10 -4 20 0q-3 9 -10 11q-7 -2 -10 -11z" fill="${OL}"/>`+L('M200 216v5M200 221q-8 9 -16 3M200 221q8 9 16 3',W*.75);
+  g+=`<path d="M190 205q10 -4 20 0q-3 9 -10 11q-7 -2 -10 -11z" fill="${OL}"/>`+(o.open?`<path d="M184 222q16 4 32 0q-2 20 -16 20q-14 0 -16 -20z" fill="#b8574d" ${st}/><path d="M191 236q9 -7 18 0q-3 5 -9 5q-6 0 -9 -5z" fill="#f29b93"/>`+L('M200 216v6',W*.75):L('M200 216v5M200 221q-8 9 -16 3M200 221q8 9 16 3',W*.75));
   // whiskers
   g+=L('M110 206L56 198M112 216L58 222M290 206L344 198M288 216L342 222',W*.42);
+  if(o.tilt)g=g.slice(0,h0)+`<g transform="rotate(${o.tilt} 200 260)">`+g.slice(h0)+'</g>';
   if(!H){
     // collar with a little bell
     g+=P('M138 256C168 276 232 276 262 256L264 270C232 292 168 292 136 270Z',CO);
     g+=`<circle cx="200" cy="292" r="12" fill="${GO}" ${st}/>`+L('M193 294h14',W*.6)+`<circle cx="196" cy="287" r="3" fill="#fff" opacity=".8"/>`;
     // poses (in front of the body)
-    if(pose==='hello')g+=arm(154,330,104,262);
+    if(B&&pose==='hello')g+=paw(86,232,18);
+    else if(B&&pose==='cheer')g+=paw(82,232,18)+paw(318,232,18);
+    else if(pose==='hello')g+=arm(154,330,104,262);
+    else if(pose==='cheer')g+=arm(150,330,92,250)+arm(250,330,308,250);
     else if(pose==='think')g+=`<g transform="rotate(16 318 232)"><circle cx="318" cy="224" r="30" fill="#e3f2f1" ${st}/><path d="M306 212q8 -6 18 -2" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M318 256v34" stroke="${OL}" stroke-width="${14+W*2}" stroke-linecap="round"/><path d="M318 256v34" stroke="#c9a27a" stroke-width="14" stroke-linecap="round"/></g>`+paw(306,288,17);
     else if(pose==='note')g+=`<g transform="rotate(-5 200 330)">${P('M154 300h92v78h-92z','#fffdf7')}${L('M168 322h64M168 342h64M168 362h40',5,'#d3c2ab')}</g><g transform="rotate(30 262 300)"><path d="M256 250h13v62l-6.5 13l-6.5 -13z" fill="${GO}" ${st}/><path d="M256 250h13v11h-13z" fill="${PK}" ${st}/></g>`+paw(160,372,16)+paw(242,366,16);
     else if(pose==='check')g+=`<g transform="rotate(4 200 336)">${P('M150 298h100v86h-100z','#fffdf7')}<path d="M182 298v-10h36v10" fill="${PT}" ${st}/>${L('M166 322l7 7l12-14M194 324h40M166 352l7 7l12-14M194 354h40',6,'#6b8460')}</g>`+paw(156,376,16)+paw(246,378,16);
@@ -496,7 +506,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   else if(S&&!dirty.size&&!dropped.size&&!flushing&&Date.now()-(Net.loadedAt||0)>20000)loadAll(true);});
 async function loadAll(quiet){
   try{const j=await call('load');S=migrate(j.state);Net.family=j.family||[];Net.quota=j.quota;Net.me=j.me;Net.status='ok';Net.loadedAt=Date.now();Net.fam={};
-    if(ui.who&&ui.who!=='me')await loadFamily(ui.who);ui.gate=null;if(quiet)refresh();else route();}
+    if(ui.who&&ui.who!=='me')await loadFamily(ui.who);ui.gate=null;if(quiet)refresh();else route();
+    const rolled=syncRepeats(S,nowTs());if(rolled.length)commit(...rolled.map(n=>'n_'+n.id));}
   catch(e){if(quiet)return;showGate(e.code==='notjoined'?'join':e.code==='auth'?'auth':'net');}
 }
 async function loadFamily(u){try{const j=await call('family',{u});Net.fam[u]={nick:j.nick,sessions:(j.sessions||[]).map(s=>{s.items=s.items||[];s.items.forEach(i=>{i.evidence=i.evidence||[];});return s;})};}catch(e){ui.who='me';toast('เปิดบันทึกของคนในบ้านไม่ได้ เขาอาจปิดการแชร์ไว้');}}
@@ -518,7 +529,6 @@ async function boot(){
 /* ===== UI state & render ===== */
 const ui={who:'me',gate:null,view:'today',sheet:null,focusNote:null,justLeft:null,newCheck:false,did:'',editing:null,open:new Set(),aiBusy:new Set(),why:new Set(),
   composer:{text:'',date:'',time:'',cat:'',rem:'none',touched:{}}};
-const REM={none:'ไม่ต้องเตือน',eve:'คืนก่อนหน้า 20:00 น.',morning:'เช้าวันนั้น 07:00 น.',hour:'ก่อนเริ่ม 1 ชั่วโมง'};
 const SRC={template:'จากเทมเพลต',prep:'จากที่เตรียมไว้',bag:'สลับกระเป๋า',forgot:'เคยลืมมาก่อน',user:'เพิ่มเอง'};
 const KIND={bring:'หยิบไป',do:'ทำ',wear:'แต่งตัว',safety:'เช็ก'};
 const DONEW={bring:'ใส่กระเป๋าแล้ว',do:'ทำแล้ว',wear:'พร้อมแล้ว',safety:'เรียบร้อย'};
@@ -626,17 +636,15 @@ function comingUp(t,skip){
 }
 function weatherRow(t){const on=S.settings.weather[t]==='rain';
   return `<div class="card" style="display:flex;gap:12px;align-items:center;margin-top:22px">${ic('rain')}<div style="flex:1"><b>วันนี้ฝนตกไหม</b><div class="small">ต้นแบบนี้ยังไม่ได้เชื่อมข้อมูลอากาศ กดบอกไว้ แล้วแอปจะช่วยเตรียมให้</div></div><button class="chip ${on?'on':''}" data-a="rain" data-d="${t}" aria-pressed="${on}">${on?'บอกแล้วว่าฝนตก':'ฝนตก'}</button></div>`;}
-function remTime(n){const d=pYmd(n.date);if(n.reminder==='eve'){d.setDate(d.getDate()-1);d.setHours(20,0,0,0);}else if(n.reminder==='morning'){d.setHours(7,0,0,0);}else{if(n.time){const [a,b]=n.time.split(':').map(Number);d.setHours(a-1,b,0,0);}else d.setHours(7,0,0,0);}return d.getTime();}
-function evTime(n){const d=pYmd(n.date);if(n.time){const [a,b]=n.time.split(':').map(Number);d.setHours(a,b,0,0);}else d.setHours(23,59,0,0);return d.getTime();}
-const dueRem=()=>{const t=nowTs();return activeNotes().filter(n=>n.date&&n.reminder&&n.reminder!=='none'&&!n.remSeen&&t>=remTime(n)&&t<=evTime(n));};
+const dueRem=()=>{const t=nowTs();return activeNotes().filter(n=>remOn(n)&&!n.remSeen&&t>=remTime(n)&&t<=Math.max(evTime(n),remTime(n))+GRACE);};
 function reminders(){return dueRem().map(n=>`<div class="notice rem">${ic('bell')}<div style="flex:1"><b>${esc(n.title||titleFrom(n.text))}</b> · ${esc(relD(n.date))}${n.time?' '+n.time+' น.':''}<div class="small">เตือนความจำ (${esc(REM[n.reminder])}) ส่งทาง LINE ด้วย</div><div class="btnrow" style="margin-top:8px"><button class="btn sm pri" data-a="toPrep" data-n="${n.id}">เปิดหน้าเตรียมตัว</button><button class="btn sm" data-a="remSeen" data-n="${n.id}">ปิด</button></div></div></div>`).join('');}
-const byWhen=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
 
 /* ----- Notes ----- */
 function cmpVals(){const c=ui.composer,p=parseWhen(c.text);return {date:c.touched.date?c.date:(p.date||''),time:c.touched.time?c.time:(p.time||''),part:p.part,cat:c.touched.cat?c.cat:detectAct(c.text)};}
 function parsedChips(){const c=ui.composer;if(!c.text.trim())return '';const v=cmpVals();
   const k=v.date?dd(todayY(),v.date):null,dl=v.date?(k>=0&&k<=1?relD(v.date)+' · '+shortD(v.date):shortD(v.date)):'ไม่เจอวันที่';
-  return `<span class="small">แอปเข้าใจว่า</span><span class="tag t-you">${ic('calendar')}${esc(dl)}</span>${v.time||v.part?`<span class="tag t-you">${esc(v.time?v.time+' น.':v.part)}</span>`:''}<span class="tag t-you">${esc(actLabel(v.cat))}</span>`;}
+  const rp=parseRepeat(c.text);
+  return `<span class="small">แอปเข้าใจว่า</span>${rp?'':`<span class="tag t-you">${ic('calendar')}${esc(dl)}</span>`}${v.time||v.part?`<span class="tag t-you">${esc(v.time?v.time+' น.':v.part)}</span>`:''}<span class="tag t-you">${esc(actLabel(v.cat))}</span>${(()=>{const r=parseRepeat(c.text);return r?`<span class="tag t-you">🔁 ${esc(repLabel(r,v.time||repDefaultTime(c.text)))}</span>`:'';})()}`;}
 VIEWS.notes=()=>{
   const c=ui.composer,v=cmpVals();
   const list=activeNotes().sort(byWhen),done=S.notes.filter(n=>n.done).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -657,11 +665,11 @@ ${done.length?`<details class="fold" data-keep="done" ${ui.open.has('done')?'ope
 };
 function noteCard(n){
   const d=n.date?pYmd(n.date):null,acc=n.items.filter(i=>i.state==='accepted'),pend=n.items.filter(i=>i.state==='pending').length,pk=acc.filter(i=>i.packed).length;
-  const meta=[n.date?relD(n.date):'',n.time?n.time+' น.':n.part,actLabel(n.cat),n.reminder&&n.reminder!=='none'?'มีเตือน':''].filter(Boolean).join(' · ');
+  const meta=(n.rep&&!n.done?['🔁 '+repLabel(n.rep,n.time),actLabel(n.cat),remOn(n)?'ครั้งหน้า '+remWhen(n):'ไม่ได้เปิดเตือน']:[n.date?relD(n.date):'',n.time?n.time+' น.':n.part,actLabel(n.cat),remOn(n)?(n.remSent?'เตือนแล้ว':'เตือน '+remWhen(n)):'']).filter(Boolean).join(' · ');
   return `<article class="note ${n.done?'is-done':''}"><div class="datebox">${d?`<b>${d.getDate()}</b>${MOS[d.getMonth()]}`:'ไม่<br>ระบุ'}</div>
 <button class="note-main" data-a="editNote" data-n="${n.id}"><span class="note-t">${esc(n.text)}</span><span class="meta">${esc(meta)}</span>
 <span class="note-st">${pend?`<span class="tag t-ai">รอดู ${pend}</span>`:''}${acc.length?`<span class="tag">เตรียมแล้ว ${pk}/${acc.length}</span>`:''}${n.sample?'<span class="tag">ตัวอย่าง</span>':''}</span></button>
-<button class="cb" role="checkbox" aria-checked="${!!n.done}" data-a="noteDone" data-n="${n.id}" aria-label="ทำเครื่องหมายว่าเสร็จ: ${esc(n.title||n.text)}"><i>${ic('check')}</i></button></article>`;
+<button class="cb" role="checkbox" aria-checked="${n.rep&&!n.done?(n.log||[]).some(x=>ymd(new Date(x))===todayY()):!!n.done}" data-a="noteDone" data-n="${n.id}" aria-label="${n.rep&&!n.done?'วันนี้ทำแล้ว':'ทำเครื่องหมายว่าเสร็จ'}: ${esc(n.title||n.text)}"><i>${ic('check')}</i></button></article>`;
 }
 
 /* ----- Prepare ----- */
@@ -730,10 +738,11 @@ ${secs.map(([cat,name,icon])=>{const items=s.items.filter(i=>i.cat===cat);if(!it
 <div class="leavebar"><button class="btn pri" data-a="leave" data-s="${s.id}">${ic('leave')}ออกจากบ้านแล้ว${left?' · ยังไม่เช็ก '+left:''}</button></div>
 <p class="caveat">${ic('shield')}ไม่ต้องถ่ายรูปทุกข้อ ถ่ายแค่เรื่องที่มักกังวลทีหลังก็พอ</p>`;
 };
-function row(s,it,peek){
+function byDay(list){const out=[];list.forEach(s=>{let g=out.find(x=>x.day===s.day);if(!g)out.push(g={day:s.day,list:[]});g.list.push(s);});return out;}
+function row(s,it){
   const st=status(it),n=it.evidence.length;
   const meta=it.done?hm(it.doneAt)+' น.'+(it.prep?' · ใส่กระเป๋าไว้ตอนเตรียมตัว':''):(it.why||(it.src==='template'?'':SRC[it.src])||'');
-  return `<div class="sw${peek?' peek':''}" data-s="${s.id}" data-i="${it.id}"><button class="sw-bg" data-a="swDel" data-s="${s.id}" data-i="${it.id}" tabindex="-1" aria-hidden="true">${ic('trash')}ลบ</button><div class="row ${it.done?'done':''}"><button class="cb" role="checkbox" aria-checked="${it.done}" aria-label="${esc(it.label)}" data-a="tog" data-s="${s.id}" data-i="${it.id}"><i>${ic('check')}</i></button>
+  return `<div class="sw" data-s="${s.id}" data-i="${it.id}"><button class="sw-bg" data-a="swDel" data-s="${s.id}" data-i="${it.id}" tabindex="-1" aria-hidden="true">${ic('trash')}ลบ</button><div class="row ${it.done?'done':''}"><button class="cb" role="checkbox" aria-checked="${it.done}" aria-label="${esc(it.label)}" data-a="tog" data-s="${s.id}" data-i="${it.id}"><i>${ic('check')}</i></button>
 <button class="rmain" data-a="item" data-s="${s.id}" data-i="${it.id}"><span class="lbl">${esc(it.label)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}${it.done?`<span class="vbadge v-${st}">${STL[st]}</span>`:''}${!it.done&&it.ev?`<span class="tag t-sage">${ic('camera')}แนะนำให้ถ่ายรูป</span>`:''}${!it.done&&['bag','forgot'].includes(it.src)?`<span class="tag t-sig">${esc(SRC[it.src])}</span>`:''}</button>
 <button class="iconbtn cam ${n?'has':''}" data-a="attach" data-k="cam" data-s="${s.id}" data-i="${it.id}" aria-label="ถ่ายรูปยืนยัน ${esc(it.label)}">${ic('camera')}${n?`<span class="cnt">${n}</span>`:''}</button></div></div>`;
 }
@@ -776,8 +785,9 @@ VIEWS.history=()=>{
 <section class="card didbox"><h2 style="margin:0 0 10px">${mine?'ทำไปหรือยังนะ?':esc(whoName())+'ทำไปหรือยังนะ?'}</h2><div class="search">${ic('search')}<label class="vh" for="did">ค้นหาในบันทึก</label><input id="did" class="in" type="search" placeholder="ถอดปลั๊กที่หนีบผม, ล็อกประตู…" value="${esc(ui.did)}" data-i="did"></div>
 <div class="chips" style="margin-top:10px">${chips.map(c=>`<button class="chip ${keyOf(ui.did)===keyOf(c.label)?'on':''}" data-a="did" data-x="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div><div id="didans">${didAnswer()}</div></section>
 <h2>การออกจากบ้าน</h2>${draft&&progress(draft).done?`<a class="notice" href="#leave" style="text-decoration:none;color:inherit">${ic('leave')}<div><b>เช็กของวันนี้ยังไม่จบ</b><div class="small">เช็กแล้ว ${progress(draft).done} จาก ${progress(draft).total} จะบันทึกเมื่อกด “ออกจากบ้านแล้ว”</div></div></a>`:''}
-${list.length?`<div class="hlist">${list.map(s=>{const p=progress(s),un=p.total-p.done,ev=s.items.reduce((a,i)=>a+i.evidence.length,0);
-  return `<button class="hrow" data-a="openSession" data-s="${s.id}"><span class="ht">${hm(s.leftAt)}</span><span><b>${esc(relD(s.day))}</b><span class="meta">เช็กแล้ว ${p.done} จาก ${p.total}${ev?' · รูป '+ev:''}</span>${un?`<span class="tag t-sig">ยังไม่เช็ก ${un}</span>`:''}</span>${ic('chev')}</button>`;}).join('')}</div>`:`<div class="card empty"><div class="cat-s">${catSVG('think',{label:''})}</div>ยังไม่มีบันทึก${mine?'<br>เช็กก่อนออกครั้งแรกของคุณจะมาอยู่ตรงนี้':''}${mine?'<br><a class="btn sm" href="#leave" style="margin-top:12px">'+ic('leave')+'เริ่มเช็กก่อนออก</a>':''}</div>`}`;
+${list.length?byDay(list).map(g=>{const rel=relD(g.day),sd=shortD(g.day);
+  return `<h3 class="hday">${esc(rel)}${rel!==sd?`<span class="meta">${esc(sd)}</span>`:''}<span class="n">ออก ${g.list.length} รอบ</span></h3><div class="hlist">${g.list.map((s,i)=>{const p=progress(s),un=p.total-p.done,ev=s.items.reduce((a,x)=>a+x.evidence.length,0);
+  return `<button class="hrow" data-a="openSession" data-s="${s.id}"><span class="ht">${hm(s.leftAt)}</span><span><b>${g.list.length>1?'รอบที่ '+(g.list.length-i):'ออกจากบ้าน'}</b><span class="meta">เช็กแล้ว ${p.done} จาก ${p.total}${ev?' · รูป '+ev:''}</span>${un?`<span class="tag t-sig">ยังไม่เช็ก ${un}</span>`:''}</span>${ic('chev')}</button>`;}).join('')}</div>`;}).join(''):`<div class="card empty"><div class="cat-s">${catSVG('think',{label:''})}</div>ยังไม่มีบันทึก${mine?'<br>เช็กก่อนออกครั้งแรกของคุณจะมาอยู่ตรงนี้':''}${mine?'<br><a class="btn sm" href="#leave" style="margin-top:12px">'+ic('leave')+'เริ่มเช็กก่อนออก</a>':''}</div>`}`;
 };
 function aiLine(a){
   if(a.verdict==='consistent')return `<div class="ai"><b>AI ตรวจรูปแล้ว:</b> ${esc(a.obs||'รูปแสดงสภาพตามที่ควรเป็น')}<div class="small">${esc(a.limits)}</div></div>`;
@@ -829,13 +839,18 @@ ${ed?`<h4>รายการนี้</h4><label class="f" for="rn">ชื่อ
 <div class="btnrow">${tpl&&!inTpl?`<button class="btn" data-a="itemToTpl" ${D}>เพิ่มใน “${esc(tpl.name)}”</button>`:''}<button class="btn warn" data-a="delItem" ${D}>${ic('trash')}ลบ</button></div>`:''}
 <p class="caveat">${ic('shield')}การเช็กหรือรูปถ่ายบันทึกสิ่งที่คุณเห็นในตอนนั้น บอกไม่ได้ว่าหลังจากนั้นเกิดอะไรขึ้น</p>`};
 };
+function repKey(r){if(!r)return '';if(r.k==='d')return 'd';if(r.k==='m')return 'm';const j=(r.days||[]).slice().sort().join();return j==='1,2,3,4,5'?'wd':j==='0,6'?'we':(r.days||[]).length===1?'w':'cur';}
+function repOpts(n){const d=n.date?pYmd(n.date):new Date(),o=[['','ไม่ทำซ้ำ'],['d','ทุกวัน'],['wd','ทุกวันธรรมดา (จ.–ศ.)'],['we','ทุกเสาร์–อาทิตย์'],['w','ทุกสัปดาห์ (วัน'+WD[d.getDay()]+')'],['m','ทุกเดือน (วันที่ '+d.getDate()+')']];
+  if(repKey(n.rep)==='cur')o.push(['cur',repLabel(n.rep,'')]);return o;}
+function repFromKey(k,n,date){const d=date?pYmd(date):new Date();return k==='d'?{k:'d'}:k==='wd'?{k:'w',days:[1,2,3,4,5]}:k==='we'?{k:'w',days:[6,0]}:k==='w'?{k:'w',days:[d.getDay()]}:k==='m'?{k:'m',dom:d.getDate()}:k==='cur'?n.rep:null;}
 SH.note=({nid})=>{
   const n=noteById(nid);if(!n)return null;
   return {title:n.done?'เสร็จแล้ว':'แก้ไขโน้ต',body:`<label class="f" for="en">โน้ต</label><textarea id="en" class="in" data-auto>${esc(n.text)}</textarea>
 <div class="grid2" style="margin-top:10px"><div><label class="f" for="ed">วันที่</label><input id="ed" type="date" class="in" value="${esc(n.date||'')}"></div><div><label class="f" for="et">เวลา</label><input id="et" type="time" class="in" value="${esc(n.time||'')}"></div>
 <div><label class="f" for="ec">ประเภท</label><select id="ec" class="in">${actList().map(([k,l])=>`<option value="${k}" ${k===n.cat?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
-<div><label class="f" for="er">เตือน</label><select id="er" class="in">${Object.entries(REM).map(([k,l])=>`<option value="${k}" ${k===n.reminder?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
-<div class="btnrow"><button class="btn pri" data-a="saveEditNote" data-n="${n.id}">บันทึก</button><button class="btn" data-a="toPrep" data-n="${n.id}">เปิดหน้าเตรียมตัว</button><button class="btn" data-a="noteDone" data-n="${n.id}">${n.done?'ยังไม่เสร็จ':'เสร็จแล้ว'}</button><button class="btn warn" data-a="delNote" data-n="${n.id}">${ic('trash')}ลบ</button></div>
+<div><label class="f" for="er">เตือน</label><select id="er" class="in">${Object.entries(REM).map(([k,l])=>`<option value="${k}" ${k===n.reminder?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+<div style="grid-column:1/-1"><label class="f" for="erp">ทำซ้ำ</label><select id="erp" class="in">${repOpts(n).map(([k,l])=>`<option value="${k}" ${k===repKey(n.rep)?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+<div class="btnrow"><button class="btn pri" data-a="saveEditNote" data-n="${n.id}">บันทึก</button><button class="btn" data-a="toPrep" data-n="${n.id}">เปิดหน้าเตรียมตัว</button><button class="btn" data-a="${n.rep?'repToggle':'noteDone'}" data-n="${n.id}">${n.rep?(n.done?'เปิดเตือนซ้ำ':'หยุดเตือนซ้ำ'):(n.done?'ยังไม่เสร็จ':'เสร็จแล้ว')}</button><button class="btn warn" data-a="delNote" data-n="${n.id}">${ic('trash')}ลบ</button></div>
 <p class="small" style="margin-top:10px">ถ้าแก้ข้อความ แอปจะคิดใหม่ให้ แต่สิ่งที่คุณเคยรับหรือปฏิเสธไว้จะยังอยู่</p>`};
 };
 SH.forgot=({sid})=>{const s=sess(sid);if(!s)return null;const opts=[...new Set([...S.belongings.map(b=>b.label),...s.items.filter(i=>!i.done).map(i=>i.label)])];
@@ -870,7 +885,7 @@ ${Object.keys(S.learn.forgot).length?`<div class="card" style="margin-top:12px">
 <div class="frow two"><input id="newbel" class="in" placeholder="เพิ่มของติดตัว" data-enter="newbelb"><button class="iconbtn" id="newbelb" data-a="belAdd" aria-label="เพิ่มของติดตัว">${ic('plus')}</button></div>
 <p class="small" style="margin-top:10px">ถ้าวันไหนเลือกกระเป๋าใบอื่นในเช็กลิสต์ ของที่อยู่ในใบเดิมจะถูกเพิ่มเข้ามา จะได้ไม่ลืมย้าย</p></section>
 <h2>เทมเพลตเช็กก่อนออก</h2>${S.templates.map(tplCard).join('')}<button class="btn" style="margin-top:12px" data-a="tplAdd">${ic('plus')}เทมเพลตใหม่</button>
-<h2>การเตือนทาง LINE</h2><section class="card"><label class="f" for="remd">โน้ตที่มีวันที่ ให้เตือนตอนไหน (ค่าเริ่มต้น)</label><select id="remd" class="in" data-c="remDefault">${Object.entries(REM).map(([k,l])=>`<option value="${k}" ${k===(S.settings.remDefault||'eve')?'selected':''}>${esc(l)}</option>`).join('')}</select>
+<h2>การเตือนทาง LINE</h2><section class="card"><label class="f" for="remd">โน้ตที่มีวันที่ ให้เตือนตอนไหน (ค่าเริ่มต้น)</label><select id="remd" class="in" data-c="remDefault">${Object.entries(REMD).map(([k,l])=>`<option value="${k}" ${k===(S.settings.remDefault||'auto')?'selected':''}>${esc(l)}</option>`).join('')}</select><p class="small" style="margin:8px 0 0">พิมพ์ว่า “อีก 10 นาที …” หรือมีคำว่า “เตือน” กับเวลา จะเตือนตรงเวลานั้นเลย</p>
 <div class="kv" style="margin-top:10px"><span>ข้อความเตือนที่ส่งไปเดือนนี้ (ทั้งบ้าน)</span><b>${q?q.used+(q.lineLimit?' จาก '+q.lineLimit:''):'—'}</b></div>
 <p class="small">LINE ฟรีเดือนละ 300 ข้อความสำหรับข้อความที่บอททักไปเอง แอปจะหยุดเตือนเมื่อถึง ${q?q.ourLimit:280} ข้อความ ส่วนที่บอทตอบเวลาคุณพิมพ์หรือส่งรูป ไม่นับ</p></section>
 <h2>ความเป็นส่วนตัวและข้อมูล</h2><section class="card"><p class="small" style="margin:0">ข้อมูลและรูปทั้งหมดเก็บอยู่ในโฟลเดอร์ “Forethought (LINE)” ใน Google Drive ของคนที่ตั้งบอท เจ้าของบอทเปิดไฟล์ใน Drive ได้ ส่วนคนอื่นในบ้านเห็นเฉพาะบันทึกที่คุณเปิดแชร์ไว้ ระบบสำรองข้อมูลให้ทุกวันและเก็บไว้ 14 วัน</p>
@@ -908,8 +923,9 @@ SH.teach=({nid,cid})=>{
 };
 /* ===== dialogs, toast, viewer ===== */
 let toastT=null;
-function toast(msg,undo){const T=$('#toast');T.innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button id="tUndo">เลิกทำ</button>':''}</div>`;
-  if(undo)$('#tUndo').onclick=()=>{T.innerHTML='';undo();};clearTimeout(toastT);toastT=setTimeout(()=>{T.innerHTML='';},undo?6500:3400);}
+function toast(msg,undo,more){const T=$('#toast');T.innerHTML=`<div class="toast${more?' two':''}" role="status"><span>${esc(msg)}</span><div class="ta">${undo?'<button id="tUndo">เลิกทำ</button>':''}${more?`<button id="tMore">${esc(more.label)}</button>`:''}</div></div>`;
+  if(undo)$('#tUndo').onclick=()=>{T.innerHTML='';undo();};if(more)$('#tMore').onclick=()=>{T.innerHTML='';more.fn();};
+  clearTimeout(toastT);toastT=setTimeout(()=>{T.innerHTML='';},more?9000:undo?6500:3400);}
 function confirmBox(o){return new Promise(res=>{const M=$('#modal');
   M.innerHTML=`<div class="scrim center"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgT"><h3 id="dlgT">${esc(o.title)}</h3><div class="small">${o.body||''}</div><div class="dlg-a"><button class="btn" id="dlgNo">${esc(o.cancel||'ยกเลิก')}</button><button class="btn ${o.danger?'warn':'pri'}" id="dlgYes">${esc(o.ok||'ตกลง')}</button></div></div></div>`;
   const done=v=>{M.innerHTML='';res(v);};$('#dlgNo').onclick=()=>done(false);$('#dlgYes').onclick=()=>done(true);$('#dlgYes').focus();});}
@@ -984,9 +1000,15 @@ A.saveNote=el=>{
 };
 A.editNote=el=>openSheet('note',{nid:el.dataset.n});
 A.saveEditNote=el=>{const n=N(el);const text=$('#en').value.trim();if(!text){toast('โน้ตว่างไม่ได้นะ');return;}
-  const changed=text!==n.text,cat=$('#ec').value;n.text=text;n.date=$('#ed').value||null;n.time=$('#et').value||'';if(cat!==n.cat){n.cat=cat;n.catSet=true;}n.reminder=$('#er').value;n.remSeen=false;n.remSent=false;
+  const changed=text!==n.text,cat=$('#ec').value,od=n.date,ot=n.time;n.text=text;n.date=$('#ed').value||null;n.time=$('#et').value||'';if(cat!==n.cat){n.cat=cat;n.catSet=true;}n.reminder=$('#er').value;n.remSeen=false;n.remSent=false;if(n.date!==od||n.time!==ot||n.reminder!=='at')delete n.remAt;delete n.snz;
+  const rk=$('#erp')?$('#erp').value:'';const nr=repFromKey(rk,n,n.date);if(nr){n.rep=nr;n.time=n.time||'08:00';n.done=false;const nd=nextOcc(nr,n.time,nowTs());if(nd)n.date=nd;}else delete n.rep;
   if(changed)n.title=titleFrom(text);closeSheet();if(changed||n.catSet)analyze(n);commit('n_'+n.id);toast(changed?'อัปเดตแล้ว คิดคำแนะนำใหม่ให้แล้ว':'บันทึกแล้ว');};
-A.noteDone=el=>{const n=N(el);n.done=!n.done;commit('n_'+n.id);if(n.done)toast('ทำเครื่องหมายว่าเสร็จแล้ว',()=>{n.done=false;commit('n_'+n.id);});};
+A.noteDone=el=>{const n=N(el);
+  if(n.rep&&!n.done){const t=nowTs(),td=todayY();if((n.log||[]).some(x=>ymd(new Date(x))===td)){n.log=n.log.filter(x=>ymd(new Date(x))!==td);commit('n_'+n.id);return;}
+    logDone(n,t);delete n.snz;if(n.date===td&&!n.remSent){n.remSent=true;syncRepeats(S,t);}commit('n_'+n.id);toast('จดว่าวันนี้ทำแล้ว ✓ ครั้งหน้า'+remWhen(n));return;}
+  n.done=!n.done;commit('n_'+n.id);if(n.done)toast('ทำเครื่องหมายว่าเสร็จแล้ว',()=>{n.done=false;commit('n_'+n.id);});};
+A.repToggle=el=>{const n=N(el);n.done=!n.done;if(!n.done){n.remSent=false;if(n.reminder==='none')n.reminder='at';const nd=nextOcc(n.rep,n.time,nowTs());if(nd)n.date=nd;}closeSheet();commit('n_'+n.id);
+  toast(n.done?'หยุดเตือนซ้ำแล้ว':'เปิดเตือนซ้ำแล้ว ครั้งหน้า'+remWhen(n),n.done?()=>{n.done=false;commit('n_'+n.id);}:null);};
 A.delNote=async el=>{const n=N(el);if(!await confirmBox({title:'ลบโน้ตนี้?',body:'รายการเตรียมตัวของโน้ตนี้จะหายไปด้วย แต่บันทึกก่อนออกที่ทำไว้แล้วจะยังอยู่',ok:'ลบ',danger:true}))return;
   const i=S.notes.indexOf(n);S.notes.splice(i,1);drop('n_'+n.id);closeSheet();save();refresh();toast('ลบโน้ตแล้ว',()=>{S.notes.splice(i,0,n);commit('n_'+n.id);});};
 A.acc=el=>{const [n,i]=PI(el);learnDecision(n,i,i.state,'accepted');i.state='accepted';commit('n_'+n.id,'core');};
@@ -1027,8 +1049,12 @@ A.delEv=async el=>{const {s,it,e}=findEv(el.dataset);if(!e)return;if(!await conf
   it.evidence=it.evidence.filter(x=>x!==e);await delMedia(e.media);if(e.asset)call('delPhoto',{id:e.asset}).catch(()=>{});commit('s_'+s.id);};
 A.itemEv=el=>{const [s,it]=XI(el);it.ev=!it.ev;commit('s_'+s.id);};
 A.itemToTpl=el=>{const [s,it]=XI(el);const t=S.templates.find(x=>x.id===s.tplId);if(!t)return;t.items.push({id:uid(),label:it.label,cat:it.cat==='activity'?'essentials':it.cat,ev:!!it.ev});commit('core');toast('เพิ่มใน “'+t.name+'” แล้ว');};
-A.addExit=el=>{const s=sess(el.dataset.s),cat=el.dataset.cat,inp=$('#ax-'+cat),v=str(inp&&inp.value,80);if(!v){inp&&inp.focus();return;}
-  addExit(s,{label:cap(v),cat,src:'user',why:'เพิ่มเอง'});ui.refocus='#ax-'+cat;commit('s_'+s.id);};
+A.addExit=async el=>{const s=sess(el.dataset.s),cat=el.dataset.cat,inp=$('#ax-'+cat),v=str(inp&&inp.value,80);if(!v){inp&&inp.focus();return;}
+  const label=cap(v),k=keyOf(label),tpl=S.templates.find(t=>t.id===s.tplId);let always=false;
+  if(tpl&&!tpl.items.some(x=>keyOf(x.label)===k))always=await confirmBox({title:'เพิ่ม “'+label+'” แค่วันนี้ หรือทุกครั้ง?',body:'<b>ทุกครั้ง</b> = ใส่ไว้ในเช็กลิสต์ประจำ “'+esc(tpl.name)+'” จะขึ้นทุกครั้งที่เช็กในวันแบบนี้ ลบออกได้ทีหลังในหน้าตัวคุณ',ok:'ทุกครั้ง',cancel:'แค่วันนี้'});
+  if(always)tpl.items.push({id:uid(),label,cat,ev:false});
+  addExit(s,{label,cat,src:always?'template':'user',why:always?undefined:'เพิ่มเอง',force:true});ui.refocus='#ax-'+cat;
+  if(always){commit('s_'+s.id,'core');toast('ใส่ “'+label+'” ในเช็กลิสต์ประจำ'+tpl.name+'แล้ว');}else commit('s_'+s.id);};
 A.leave=async el=>{const s=sess(el.dataset.s),un=s.items.filter(i=>!i.done);
   if(un.length&&!await confirmBox({title:'ออกเลยทั้งที่ยังไม่ได้เช็ก '+un.length+' ข้อ?',body:'<ul>'+un.slice(0,6).map(i=>'<li>'+esc(i.label)+'</li>').join('')+'</ul>ข้อพวกนี้จะถูกบันทึกว่า “ยังไม่ได้เช็ก”',ok:'ออกเลย',cancel:'กลับไปเช็กต่อ'}))return;
   leaveSession(s);ui.justLeft=s.id;commit('s_'+s.id,'core');window.scrollTo(0,0);};
@@ -1090,7 +1116,10 @@ function swClose(w){if(!w)return;w.classList.remove('open');const r=w.querySelec
 function swRemove(w){if(w.classList.contains('gone'))return;w.style.height=w.offsetHeight+'px';w.classList.remove('open','drag');void w.offsetHeight;w.classList.add('gone');w.style.height='0px';
   setTimeout(()=>dropItem(w.dataset.s,w.dataset.i),320);}
 function dropItem(sid,iid,sheet){const s=sess(sid),it=s&&s.items.find(i=>i.id===iid);if(!it)return;const i=removeExit(s,it);if(sheet)closeSheet();S.settings.swiped=1;commit('s_'+s.id,'core');
-  toast('เอา “'+it.label+'” ออกจากเช็กรอบนี้แล้ว',()=>{restoreExit(s,it,i);commit('s_'+s.id,'core');});}
+  const tpl=S.templates.find(t=>t.id===s.tplId),inT=!!tpl&&tpl.items.some(x=>keyOf(x.label)===it.key),inF=!!S.learn.forgot[it.key];
+  toast('ลบ “'+it.label+'” จากรอบนี้แล้ว',()=>{restoreExit(s,it,i);commit('s_'+s.id,'core');},(inT||inF)?{label:'ไม่ต้องใส่อีก',fn:()=>{
+    if(inT)tpl.items=tpl.items.filter(x=>keyOf(x.label)!==it.key);if(inF)delete S.learn.forgot[it.key];const d=S.learn.drops[it.key];if(d)d.keep=true;commit('core');
+    toast(inT?'เอา “'+it.label+'” ออกจากเช็กลิสต์ประจำ'+tpl.name+'แล้ว ใส่กลับได้ในหน้าตัวคุณ':'จะไม่เตือนเรื่อง “'+it.label+'” แล้ว');}}:null);}
 document.addEventListener('pointerdown',ev=>{const w=ev.target.closest&&ev.target.closest('.sw');$$('.sw.open').forEach(o=>{if(o!==w)swClose(o);});
   if(!w||ev.button>0||ev.target.closest('.sw-bg')||!S||ui.gate)return;
   SW={w,r:w.querySelector('.row'),x:ev.clientX,y:ev.clientY,dx:0,on:false,base:w.classList.contains('open')?-SWO:0,id:ev.pointerId};},true);
@@ -1115,7 +1144,7 @@ A.tryEx=el=>{ui.composer.text=el.dataset.x;ui.refocus='#cmp';if(location.hash!==
 /* ----- first-run intro with the cat ----- */
 const INTRO=[
   {cat:'hello',t:'สวัสดี ยินดีที่ได้รู้จักนะ',d:'เราช่วยให้ออกจากบ้านได้แบบไม่ต้องกังวล ใช้แค่ <b>3 อย่าง</b> ปัดไปทางซ้ายเพื่อดูทีละขั้นเลย'},
-  {cat:'note',step:'ขั้นที่ 1',t:'บอกแผนมา',d:'พิมพ์ในแชตหรือในหน้า <b>โน้ต</b> เหมือนเล่าให้เพื่อนฟัง เช่น <b>“พรุ่งนี้บ่ายสองไปหาหมอฟัน”</b> แล้วเราจะบอกว่าต้องเตรียมอะไร ข้อไหนใช่กด <b>รับ</b> ข้อไหนไม่ใช่กด <b>ไม่เอา</b>'},
+  {cat:'note',step:'ขั้นที่ 1',t:'บอกแผนมา',d:'พิมพ์ในแชตหรือในหน้า <b>โน้ต</b> เหมือนเล่าให้เพื่อนฟัง เช่น <b>“พรุ่งนี้บ่ายสองไปหาหมอฟัน”</b> แล้วเราจะบอกว่าต้องเตรียมอะไร และเตือนทาง LINE ให้ด้วย พิมพ์ <b>“อีก 10 นาที ไปเอาของ”</b> ก็เตือนตรงเวลาได้'},
   {cat:'check',step:'ขั้นที่ 2',t:'เช็กก่อนออกจากบ้าน',d:'กดเมนู <b>ก่อนออก</b> แล้วติ๊กสิ่งที่ทำแล้ว เรื่องที่ชอบกังวล เช่น ปลั๊กที่หนีบผม ถ่ายรูปไว้ด้วย ข้อไหนไม่ต้องเช็ก <b>ปัดไปทางซ้าย</b>เพื่อลบ เสร็จแล้วกด <b>ออกจากบ้านแล้ว</b>'},
   {cat:'think',step:'ขั้นที่ 3',t:'สงสัยเมื่อไหร่ ถามได้',d:'ไม่แน่ใจว่าปิดเตาหรือยัง กดเมนู <b>ทำไปหรือยัง</b> หรือพิมพ์ถามในแชตว่า <b>“ปิดเตาหรือยัง”</b> จะเห็นเวลาที่เช็กไว้พร้อมรูป ไม่ต้องวกกลับบ้าน'}];
 function showIntro(force){

@@ -40,10 +40,52 @@ const THW=[['จันทร์',1],['อังคาร',2],['พุธ',3],['�
 const THN=[['สิบเอ็ด',11],['สิบสอง',12],['สิบ',10],['หนึ่ง',1],['สอง',2],['สาม',3],['สี่',4],['ห้า',5],['หก',6],['เจ็ด',7],['แปด',8],['เก้า',9]];
 function thNum(t){t=String(t).replace(/บ่ายโมง/g,'บ่าย 1 โมง').replace(/เที่ยงครึ่ง/g,'12.30');
   for(const [w,n] of THN){t=t.replace(new RegExp('(บ่าย|ตี)\\s*'+w,'g'),'$1 '+n).replace(new RegExp(w+'\\s*(โมง|ทุ่ม)','g'),n+' $1');}return t;}
+const TNUM='(?:หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|ยี่)?สิบ(?:เอ็ด|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า';
+function thWordNum(w){if(/^\d+$/.test(w))return +w;const U={'หนึ่ง':1,'เอ็ด':1,'สอง':2,'ยี่':2,'สาม':3,'สี่':4,'ห้า':5,'หก':6,'เจ็ด':7,'แปด':8,'เก้า':9};
+  const m=w.match(/^(หนึ่ง|สอง|ยี่|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า)?สิบ(.*)$/);if(m)return (m[1]?U[m[1]]:1)*10+(m[2]?U[m[2]]||0:0);return U[w]||0;}
+const REL_RE=new RegExp('(?:อีก\\s*(?:สัก)?\\s*(\\d{1,3}|'+TNUM+')?\\s*(นาที|ชั่วโมง|ชม\\.?|วัน)\\s*(ครึ่ง)?|อีก\\s*ครึ่ง\\s*ชั่วโมง|\\bin\\s+(\\d{1,3}|an?|half an?)\\s*(min(?:ute)?s?|hours?|hrs?|days?)\\b)','i');
+function relTime(t){const m=String(t).match(REL_RE);if(!m)return null;
+  if(/ครึ่ง\s*ชั่วโมง/.test(m[0])&&!m[2])return {at:nowTs()+30*6e4};
+  let n,u;if(m[2]){n=m[1]?thWordNum(m[1]):1;u=m[2];}else{n=/half/i.test(m[4])?0.5:/^an?$/i.test(m[4])?1:+m[4];u=m[5];}
+  if(!n)return null;if(m[3])n+=0.5;
+  if(/วัน|day/i.test(u))return {days:Math.round(n)};
+  const min=/นาที|min/i.test(u)?n:n*60;if(min>24*60)return null;return {at:nowTs()+Math.round(min*6e4)};}
+/* repeating: {k:'d'} every day · {k:'w',days:[1..]} on weekdays listed · {k:'m',dom:5} every month on the 5th */
+function parseRepeat(text){const t=' '+thNum(String(text).toLowerCase())+' ';let m;
+  if(/ทุกวันธรรมดา|ทุก\s*วันทำงาน|จันทร์\s*(ถึง|-|–)\s*ศุกร์|\bweekdays\b|every weekday/.test(t))return {k:'w',days:[1,2,3,4,5]};
+  if(/ทุก\s*(วัน)?\s*เสาร์\s*(-|–|ถึง|กับ|และ)?\s*(วัน)?อาทิตย์|ทุก\s*(วัน)?หยุด|ทุกสุดสัปดาห์|\bweekends\b|every weekend/.test(t))return {k:'w',days:[6,0]};
+  if((m=t.match(/ทุก\s*(?:เดือน)?\s*วันที่\s*(\d{1,2})/))||(m=t.match(/every month on the (\d{1,2})/)))return {k:'m',dom:Math.min(31,+m[1])};
+  const i=t.search(/ทุก\s*(วัน)?\s*(จันทร์|อังคาร|พุธ|พฤหัส|ศุกร์|เสาร์)|ทุกวันอาทิตย์/);
+  if(i>=0){const r=t.slice(i),days=[];[['จันทร์',1],['อังคาร',2],['พุธ',3],['พฤหัส',4],['ศุกร์',5],['เสาร์',6],['อาทิตย์',0]].forEach(([w,n])=>{if(r.includes(w)&&!days.includes(n))days.push(n);});return {k:'w',days};}
+  if((m=t.match(/every ((?:(?:mon|tues|tue|wednes|wed|thurs|thu|fri|satur|sat|sun)(?:day)?s?(?:,|\s|and)*)+)/))){const days=[];m[1].replace(/(mon|tue|wed|thu|fri|sat|sun)/g,(x,d)=>{const n=['sun','mon','tue','wed','thu','fri','sat'].indexOf(d);if(!days.includes(n))days.push(n);});if(days.length)return {k:'w',days};}
+  if(/ทุกวัน|ทุกเช้า|ทุกเที่ยง|ทุกเย็น|ทุกคืน|ทุกค่ำ|\bevery ?day\b|\bdaily\b|every (morning|evening|night)/.test(t))return {k:'d'};
+  if(/ทุกสัปดาห์|ทุกอาทิตย์|\bweekly\b|every week/.test(t))return {k:'w',days:[pYmd(todayY()).getDay()]};
+  if(/ทุกเดือน|\bmonthly\b|every month/.test(t))return {k:'m',dom:pYmd(todayY()).getDate()};
+  return null;}
+const REP_RE=/ทุกวันธรรมดา|ทุก\s*วันทำงาน|ทุก\s*(?:วัน)?\s*เสาร์\s*(?:-|–|ถึง|กับ|และ)?\s*(?:วัน)?อาทิตย์|ทุก\s*(?:วัน)?หยุด|ทุกสุดสัปดาห์|ทุก\s*(?:เดือน)?\s*วันที่\s*\d{1,2}|ทุก\s*(?:วัน)?\s*(?:(?:จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)\s*(?:,|กับ|และ|-)?\s*)+|ทุกวัน|ทุกเช้า|ทุกเที่ยง|ทุกเย็น|ทุกคืน|ทุกค่ำ|ทุกสัปดาห์|ทุกอาทิตย์|ทุกเดือน|\bevery ?day\b|\bdaily\b|\bweekly\b|\bmonthly\b|every (?:weekday|weekend|week|month|morning|evening|night)|every (?:(?:mon|tues|tue|wednes|wed|thurs|thu|fri|satur|sat|sun)(?:day)?s?(?:,|\s|and)*)+/gi;
+function repDefaultTime(text){const t=String(text);return /ทุกเช้า|every morning|ตอนเช้า/.test(t)?'07:00':/ทุกเที่ยง|ตอนเที่ยง/.test(t)?'12:00':/ทุกเย็น|every evening|ตอนเย็น/.test(t)?'18:00':/ทุกคืน|ทุกค่ำ|ก่อนนอน|every night/.test(t)?'21:00':'08:00';}
+function repMatch(r,d){const x=pYmd(d);if(r.k==='d')return true;if(r.k==='w')return (r.days||[]).includes(x.getDay());
+  if(r.k==='m'){const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();return x.getDate()===Math.min(r.dom,last);}return false;}
+function nextOcc(r,time,after){let d=ymd(new Date(after));for(let i=0;i<400;i++,d=addD(d,1))if(repMatch(r,d)&&evTime({date:d,time})>after)return d;return null;}
+function repLabel(r,time){if(!r)return '';const tm=time?' '+time+' น.':'';
+  if(r.k==='d')return 'ทุกวัน'+tm;if(r.k==='m')return 'ทุกเดือนวันที่ '+r.dom+tm;
+  const ds=(r.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
+  if(ds.join()==='1,2,3,4,5')return 'ทุกวันธรรมดา (จ.–ศ.)'+tm;if(ds.join()==='6,0')return 'ทุกเสาร์–อาทิตย์'+tm;
+  return 'ทุกวัน'+ds.map(d=>WD[d]).join(', ')+tm;}
+const repPerMonth=r=>!r?0:r.k==='d'?30:r.k==='m'?1:Math.round((r.days||[]).length*4.3);
+function syncRepeats(st,t){const out=[];(st.notes||[]).forEach(n=>{if(!n.rep||n.done||!n.date)return;const occ=evTime(n);
+  if(!(n.remSent||occ+GRACE<t))return;const d=nextOcc(n.rep,n.time,Math.max(occ,t));if(!d)return;
+  n.date=d;n.remSent=false;delete n.remSeen;delete n.remAt;(n.items||[]).forEach(i=>{i.packed=false;});out.push(n);});return out;}
+const snzDue=(n,t)=>!n.done&&!!n.snz&&t>=n.snz;
+function logDone(n,t){n.log=(n.log||[]).concat(t).slice(-60);}
+function repFind(notes,q){const w=didWords(q);if(!w.length)return null;
+  return (notes||[]).filter(n=>n.rep&&!n.done).find(n=>{const k=keyOf(n.title);return w.every(x=>k.includes(x));})||null;}
 function parseWhen(text){
   const t=' '+thNum(String(text).toLowerCase())+' ',base=todayY();let date=null,time='',part='',m;
   const nextW=w=>{const c=pYmd(base).getDay();let k=(w-c+7)%7;if(k===0)k=7;return addD(base,k);};
-  if(/day after tomorrow|มะรืน/.test(t))date=addD(base,2);
+  const rel=relTime(t);if(rel&&rel.at){const d=new Date(rel.at);return {date:ymd(d),time:pad(d.getHours())+':'+pad(d.getMinutes()),part:'',at:rel.at};}
+  if(rel&&rel.days)date=addD(base,rel.days);
+  if(date);else if(/day after tomorrow|มะรืน/.test(t))date=addD(base,2);
   else if(/\b(tomorrow|tmr|tmrw)\b|พรุ่งนี้/.test(t))date=addD(base,1);
   else if(/\b(today|tonight)\b|this (morning|afternoon|evening)|วันนี้|คืนนี้|เย็นนี้|เช้านี้/.test(t))date=base;
   if(!date&&/เสาร์อาทิตย์|สุดสัปดาห์|\bweekend\b/.test(t)){const c=pYmd(base).getDay();date=(c===6||c===0)?base:addD(base,6-c);}
@@ -61,6 +103,7 @@ function parseWhen(text){
   if(!time&&(m=t.match(/(\d{1,2})\s*ทุ่ม/))){const h=+m[1];if(h<=5)time=H(h+18);}
   if(!time&&(m=t.match(/(\d{1,2})\s*โมงเย็น/))){const h=+m[1];if(h<12)time=H(h+12);}
   if(!time&&(m=t.match(/(\d{1,2})\s*โมง(เช้า)?/))){let h=+m[1];if(!m[2]&&h>=1&&h<=6)h+=12;if(h<24)time=H(h);}
+  if(time&&time.endsWith(':00')&&/(โมง(เช้า|เย็น)?|ทุ่ม|บ่าย\s*\d{1,2}|ตี\s*\d{1,2})\s*ครึ่ง/.test(t))time=time.slice(0,3)+'30';
   if(!time&&/เที่ยงวัน|ตอนเที่ยง|\bnoon\b/.test(t))time='12:00';
   if(!time&&(m=t.match(/\b(\d{1,2})\s*(am|pm|a\.m\.|p\.m\.)/))){let h=+m[1];if(/p/.test(m[2])&&h<12)h+=12;if(/a/.test(m[2])&&h===12)h=0;if(h<24)time=H(h);}
   if(!time&&(m=t.match(/\bat (\d{1,2})\b(?![:.\d])(?!\s*(st|nd|rd|th|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/))){let h=+m[1];if(h>=1&&h<=6)h+=12;if(h<24)time=H(h);}
@@ -91,7 +134,8 @@ const detectAct=text=>{const t=String(text).toLowerCase().trim();
 const TH_WHEN=/(วันนี้|คืนนี้|พรุ่งนี้|มะรืนนี้|มะรืน|เสาร์อาทิตย์นี้|เสาร์อาทิตย์|สุดสัปดาห์นี้|สุดสัปดาห์|(วัน)?(จันทร์|อังคาร|พุธ|พฤหัสบดี|พฤหัส|ศุกร์|เสาร์|อาทิตย์)(นี้|หน้า)?|(ตอน)?(เช้า|บ่าย|เย็น)(นี้)?|(บ่าย\s*)?\d{1,2}\s*(โมง(เช้า|เย็น)?|ทุ่ม)|\d{1,2}[:.]\d{2}\s*(น\.)?|(ตอน)?เที่ยง(วัน)?)/g;
 function titleFrom(text){
   let s=thNum(String(text).trim()).replace(/[.!?]+$/,'');
-  s=s.replace(/(บ่าย|ตี)\s*\d{1,2}(\s*โมง)?/g,' ').replace(TH_WHEN,' ');
+  s=s.replace(REP_RE,' ').replace(/ก่อนนอน/g,' ').replace(/(\d{1,2}\s*(โมง(เช้า|เย็น)?|ทุ่ม)|(บ่าย|ตี)\s*\d{1,2}(\s*โมง)?)\s*ครึ่ง/g,' ').replace(new RegExp(REL_RE.source,'gi'),' ').replace(/(ช่วย)?เตือน(ฉัน|ชั้น|เรา|หน่อย|ด้วย|ที|นะ)*\s*(ว่า|ให้)?|อย่าลืม|remind me( to)?/gi,' ');
+  s=s.replace(/(บ่าย|ตี)\s*\d{1,2}(\s*โมง)?/g,' ').replace(TH_WHEN,' ').replace(/^\s*(ตอน|เวลา)\s*/,'');
   s=s.replace(/\b(day after tomorrow|tomorrow|today|tonight|this weekend|this (morning|afternoon|evening)|(on |this |next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)|morning|afternoon|evening)\b/gi,'');
   s=s.replace(/\bat \d{1,2}([:.]\d{2})?\s*(am|pm)?/gi,'').replace(/\d{1,2}[:.]\d{2}\s*(am|pm)?/gi,'');
   s=s.replace(/^\s*(i('m| am)\s+(going|having)\s+|i\s+(have|need to|must|will|got|'ve got)\s+(a |an )?|i\s+)/i,'');
@@ -183,14 +227,14 @@ function finalize(note,res){
   if(!note.counted){L.n=(L.n||0)+1;note.counted=true;}
 }
 
-function blank(){return {v:2,profile:{name:''},settings:{weather:{},nick:'',share:false,remDefault:'eve'},customActs:[],
+function blank(){return {v:2,profile:{name:''},settings:{weather:{},nick:'',share:false,remDefault:'auto',rem2:1},customActs:[],
   bags:[{id:'bag1',name:'กระเป๋าประจำวัน'}],belongings:[{id:uid(),label:'โทรศัพท์',bagId:null},{id:uid(),label:'กระเป๋าสตางค์',bagId:'bag1'},{id:uid(),label:'กุญแจบ้าน',bagId:'bag1'}],
   templates:defaultTemplates(),notes:[],sessions:[],learn:{acts:{},forgot:{},drops:{},lastBag:'bag1'}};}
 function defaultTemplates(){const T=(label,cat,ev)=>({id:uid(),label,cat,ev:!!ev});return [
   {id:'tpl-week',name:'วันธรรมดา',days:[1,2,3,4,5],items:[T('ปิดเตาแก๊ส','safety'),T('ปิดแอร์','safety'),T('ปิดหน้าต่าง','safety'),T('ปิดก๊อกน้ำ','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials')]},
   {id:'tpl-wknd',name:'วันหยุด',days:[0,6],items:[T('ปิดเตาแก๊ส','safety'),T('ปิดหน้าต่าง','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials')]},
   {id:'tpl-trip',name:'ไปค้างคืน',days:[],items:[T('ถอดปลั๊กเครื่องใช้ไฟฟ้าที่ไม่ใช้','safety',true),T('ปิดเตาแก๊ส','safety'),T('ปิดและล็อกหน้าต่าง','safety'),T('ปิดก๊อกน้ำ','safety'),T('ทิ้งขยะแล้ว','safety'),T('ล็อกประตูหน้าบ้าน','safety',true),T('โทรศัพท์','essentials'),T('กระเป๋าสตางค์','essentials'),T('กุญแจบ้าน','essentials'),T('บัตรประชาชนหรือพาสปอร์ต','essentials'),T('สายชาร์จ','essentials')]}];}
-function migrate(s){const b=blank();s.settings={...b.settings,...(s.settings||{})};s.settings.weather=s.settings.weather||{};
+function migrate(s){const b=blank();const had=s.settings||{};s.settings={...b.settings,...had};if(!had.rem2){if(!had.remDefault||had.remDefault==='eve')s.settings.remDefault='auto';s.settings.rem2=1;}s.settings.weather=s.settings.weather||{};
   s.profile=s.profile||b.profile;s.bags=s.bags||[];s.belongings=s.belongings||[];s.templates=s.templates||b.templates;s.notes=s.notes||[];s.sessions=s.sessions||[];
   s.learn=s.learn||b.learn;s.customActs=s.customActs||[];s.learn.acts=s.learn.acts||{};s.learn.forgot=s.learn.forgot||{};s.learn.drops=s.learn.drops||{};
   s.notes.forEach(n=>{n.items=n.items||[];});s.sessions.forEach(x=>{x.items=x.items||[];x.forgot=x.forgot||[];x.removed=x.removed||[];x.items.forEach(i=>{i.evidence=i.evidence||[];});});return s;}
@@ -261,14 +305,30 @@ function newSession(day){
 
 /* ----- shared helpers used by both the chat bot and the app ----- */
 const SRCL={ai:'แอปแนะนำ',habit:'นิสัยของคุณ',user:'เพิ่มเอง',explicit:'จากโน้ต'};
-const REM={none:'ไม่ต้องเตือน',eve:'คืนก่อนหน้า 20:00 น.',morning:'เช้าวันนั้น 07:00 น.',hour:'ก่อนเริ่ม 1 ชั่วโมง'};
-function remTime(n){const d=pYmd(n.date);if(n.reminder==='eve'){d.setDate(d.getDate()-1);d.setHours(20,0,0,0);}else if(n.reminder==='morning'){d.setHours(7,0,0,0);}else{if(n.time){const a=n.time.split(':').map(Number);d.setHours(a[0]-1,a[1],0,0);}else d.setHours(7,0,0,0);}return d.getTime();}
+const REM={at:'ตรงเวลา',hour:'ก่อนเริ่ม 1 ชั่วโมง',morning:'เช้าวันนั้น 07:00 น.',eve:'คืนก่อนหน้า 20:00 น.',none:'ไม่ต้องเตือน'};
+const REMD={auto:'อัตโนมัติ: มีเวลาเตือนก่อน 1 ชม. ไม่มีเวลาเตือนเช้าวันนั้น',morning:'เช้าวันนั้น 07:00 น.',eve:'คืนก่อนหน้า 20:00 น.',none:'ไม่ต้องเตือน'};
+const GRACE=2*36e5;
+function remTime(n){if(n.remAt)return n.remAt;const d=pYmd(n.date);if(n.reminder==='at'){if(n.time){const a=n.time.split(':').map(Number);d.setHours(a[0],a[1],0,0);}else d.setHours(7,0,0,0);}else if(n.reminder==='eve'){d.setDate(d.getDate()-1);d.setHours(20,0,0,0);}else if(n.reminder==='morning'){d.setHours(7,0,0,0);}else{if(n.time){const a=n.time.split(':').map(Number);d.setHours(a[0]-1,a[1],0,0);}else d.setHours(7,0,0,0);}return d.getTime();}
 function evTime(n){const d=pYmd(n.date);if(n.time){const a=n.time.split(':').map(Number);d.setHours(a[0],a[1],0,0);}else d.setHours(23,59,0,0);return d.getTime();}
+const remOn=n=>!n.done&&!!n.date&&!!n.reminder&&n.reminder!=='none';
+function remDue(n,t){if(!remOn(n)||n.remSent)return false;const r=remTime(n);return t>=r&&t<=Math.max(evTime(n),r)+GRACE;}
+function remNext(st){const t=nowTs();let m=0;const take=r=>{if(r&&(!m||r<m))m=r;};(st.notes||[]).forEach(n=>{if(n.done)return;if(n.snz)take(n.snz);
+  if(!remOn(n))return;if(n.rep&&n.remSent){take(t+6e4);return;}if(n.remSent)return;const r=remTime(n);if(r+GRACE<t)return;take(r);});return m;}
+function remWhen(n){const r=remTime(n),d=new Date(r);return relD(ymd(d))+' '+hm(r)+' น.';}
+function autoRem(date,time,def){const t=nowTs();if(!date)return 'none';def=def||'auto';if(def==='none')return 'none';
+  const ev=time?evTime({date,time}):null;
+  if(def==='auto'){if(time)return ev-36e5>t?'hour':ev>t?'at':'none';return dd(todayY(),date)>=1?'morning':'none';}
+  if(remTime({date,time,reminder:def})>t)return def;return time&&ev>t?'at':'none';}
 const byWhen=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
-function makeNote(text,o){o=o||{};const p=parseWhen(text);const date=o.date!==undefined?o.date:(p.date||null);const time=o.time!==undefined?o.time:(p.time||'');
-  const k=date?dd(todayY(),date):null;
-  const rem=o.rem||(!date?'none':k>=1?(S.settings.remDefault||'eve'):time?'hour':'none');
-  return {id:uid(),text,title:titleFrom(text),date,time,part:p.part||'',cat:o.cat||detectAct(text),catSet:!!o.cat,reminder:rem,done:false,createdAt:nowTs(),items:[],analysis:null};}
+function makeNote(text,o){o=o||{};const p=parseWhen(text);let date=o.date!==undefined?o.date:(p.date||null);const time=o.time!==undefined?o.time:(p.time||'');
+  const rp=o.rep!==undefined?o.rep:(p.at?null:parseRepeat(text));let tm=time;
+  if(rp){tm=tm||repDefaultTime(text);const nd=nextOcc(rp,tm,nowTs());const n={id:uid(),text,title:titleFrom(text),date:nd,time:tm,part:'',cat:o.cat||detectAct(text),catSet:!!o.cat,reminder:o.rem||'at',rep:rp,done:false,createdAt:nowTs(),items:[],analysis:null};return n;}
+  if(!date&&time&&o.date===undefined)date=evTime({date:todayY(),time})>nowTs()?todayY():addD(todayY(),1);
+  const relAt=p.at&&o.date===undefined&&o.time===undefined?p.at:null;
+  const askAt=!relAt&&time&&/เตือน|remind/i.test(text)&&evTime({date,time})>nowTs();
+  const rem=o.rem||(relAt||askAt?'at':autoRem(date,time,S.settings.remDefault));
+  const n={id:uid(),text,title:titleFrom(text),date,time,part:p.part||'',cat:o.cat||detectAct(text),catSet:!!o.cat,reminder:rem,done:false,createdAt:nowTs(),items:[],analysis:null};
+  if(relAt&&rem==='at')n.remAt=relAt;return n;}
 function analyzeNote(n){finalize(n,rulesAnalyze(n));return n;}
 const DID_STOP=new Set(['did','i','the','my','a','we','have','has','is','it','leave','left','turn','really','actually','forget','forgot','to','off','on','and','or']);
 const TH_Q=/(ฉัน|เรา|ชั้น|หรือยัง|รึยัง|หรือเปล่า|รึเปล่า|หรือไม่|ไหม|มั้ย|แล้ว|จริง ?ๆ|นะ|ยัง|ได้|ไปยัง|ทำไป|ทำ)/g;
